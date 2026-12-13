@@ -30,8 +30,9 @@ document.addEventListener('click',e=>{
  if(!menu.contains(e.target))toggle(false)
  const a=e.target.closest('a[href="#contact"]')
  if(a){const topic=a.dataset.topic||'Proiect web sau AI'
- $('#email').href='mailto:holla@alexandrughita.eu?subject='+encodeURIComponent(topic)
- $('.actions a[href^="https://wa.me"]').href='https://wa.me/40723360305?text='+encodeURIComponent('Ciao, Alex! Aș vrea să discutăm despre: '+topic+'.')}
+ $('#email').href=$('#email').href.split('?')[0]+'?subject='+encodeURIComponent(topic)
+ const whatsapp=$('.actions a[href^="https://wa.me"]')
+ whatsapp.href=whatsapp.href.split('?')[0]+'?text='+encodeURIComponent('Ciao, Alex! Aș vrea să discutăm despre: '+topic+'.')}
 })
 const io=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){
  if(!reduce.matches)e.target.animate([{opacity:0,transform:'translateY(44px)'},{opacity:1,transform:'none'}],{duration:700,easing:'cubic-bezier(.16,1,.3,1)'})
@@ -105,3 +106,71 @@ reduce.addEventListener('change',()=>{stopAI=reduce.matches;updateAI()})
 document.addEventListener('visibilitychange',updateAI)
 new IntersectionObserver(([e])=>{aiVisible=e.isIntersecting;updateAI()}).observe(phoneScene)
 Promise.all(frames.map(im=>im.decode())).then(()=>{loaded=true;updateAI()}).catch(()=>{waveButton.hidden=true})
+
+// Each M in the original word artwork starts a separate pen stroke.
+async function readInk(word) {
+ const url=word.style.getPropertyValue('--art').match(/url\(["']?([^"')]+)["']?\)/)[1]
+ const response=await fetch(url)
+ if(!response.ok)throw Error('Missing ink artwork')
+ const svg=new DOMParser().parseFromString(await response.text(),'image/svg+xml').documentElement
+ const path=svg.querySelector('path')
+ const data=path.getAttribute('d')
+ const ends=Array.from(data.matchAll(/M/g),m=>m.index)
+ if(!ends.length)throw Error('Missing strokes')
+ ends.push(data.length)
+ path.setAttribute('stroke','currentColor')
+ path.removeAttribute('d')
+ svg.setAttribute('aria-hidden','true')
+ return {word,svg,path,data,ends}
+}
+
+function drawInk(heading,words){
+ const count=words.reduce((sum,w)=>sum+w.ends.length-1,0)
+ const duration=Math.min(1550,650+count*1.1)
+ for(const {word,svg} of words)word.append(svg)
+ heading.classList.add('drawing')
+ const start=performance.now()
+ function frame(now){
+  const progress=(now-start)/duration
+  if(progress>=1 || reduce.matches || !heading.isConnected){
+   heading.classList.remove('drawing')
+   for(const {svg} of words)svg.remove()
+   return
+  }
+  let remaining=Math.max(1,Math.floor(progress*count))
+  for(const w of words){
+   const strokes=w.ends.length-1
+   const end=w.ends[Math.min(remaining,strokes)]
+   if(w.end!==end){
+    w.path.setAttribute('d',w.data.slice(0,end))
+    w.end=end
+   }
+   remaining-=strokes
+   if(remaining<=0)break
+  }
+  requestAnimationFrame(frame)
+ }
+ requestAnimationFrame(frame)
+}
+
+if(!reduce.matches && CSS.supports('mask-image','url(x)')){
+ const inkObserver=new IntersectionObserver(entries=>{
+  for(const {target,isIntersecting} of entries){
+   if(!isIntersecting)continue
+   inkObserver.unobserve(target)
+   target.classList.remove('ink-ready')
+   if(!reduce.matches)drawInk(target,artwork.get(target))
+   artwork.delete(target)
+  }
+ },{threshold:.12})
+ const artwork=new WeakMap()
+ for(const heading of all('h1,h2')){
+  const words=[...heading.querySelectorAll('.ink')]
+  if(!words.length)continue
+  heading.classList.add('ink-ready')
+  Promise.all(words.map(readInk)).then(parts=>{
+   artwork.set(heading,parts)
+   inkObserver.observe(heading)
+  }).catch(()=>heading.classList.remove('ink-ready'))
+ }
+}
