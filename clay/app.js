@@ -97,14 +97,15 @@ function updateAI(){
  label(waveButton,stopAI)
  const active=loaded&&aiVisible&&!stopAI&&!document.hidden
  phoneScene.classList.toggle('running',active)
- if(active){cycleCompanion();gesture(0)}
+ scheduleExample()
+ if(active)gesture(0)
  else phoneScene.querySelectorAll('div').forEach(el=>el.style.backgroundImage='none')
 }
 waveButton.onclick=()=>{stopAI=!stopAI;updateAI()}
 reduce.addEventListener('change',()=>{stopAI=reduce.matches;updateAI()})
 document.addEventListener('visibilitychange',updateAI)
 new IntersectionObserver(([e])=>{aiVisible=e.isIntersecting;updateAI()}).observe(phoneScene)
-Promise.all(frames.map(im=>im.decode())).then(()=>{loaded=true;updateAI()}).catch(()=>{waveButton.hidden=true})
+Promise.all(frames.map(im=>im.decode())).then(()=>{loaded=true;updateAI()}).catch(()=>{updateAI()})
 
 // The copy and companion share a single scroll index, with no scroll capture.
 const companion=document.createElement('span')
@@ -112,6 +113,7 @@ companion.className='companion'
 companion.setAttribute('aria-hidden','true')
 const figure=phoneScene.querySelector('img')
 const panel=$('#example')
+panel.setAttribute('aria-live','off')
 $('#ai .tabs').remove()
 const copies=examples.map(({title,text})=>{
  const copy=document.createElement('div')
@@ -137,16 +139,31 @@ function showExample(index){
  }
  current=index
 }
-function cycleCompanion(){
- const {top,height}=phoneScene.getBoundingClientRect()
- const step=Math.max(100,Math.min(220,innerHeight*.19))
- const distance=innerHeight-top-height*.52
- if(top+height<=0)return
- showExample(Math.floor(Math.max(0,distance)/step)%examples.length)
+showExample(0)
+let exampleTimer, lastScroll=-Infinity, previousY=scrollY
+function advanceExample(direction){
+ showExample((current+direction+examples.length)%examples.length)
 }
-cycleCompanion()
-if(current===-1)showExample(0)
-addEventListener('resize',cycleCompanion)
+function scheduleExample(){
+ clearTimeout(exampleTimer)
+ if(!aiVisible || stopAI || document.hidden)return
+ exampleTimer=setTimeout(()=>{
+  advanceExample(1)
+  scheduleExample()
+ },5000)
+}
+// Group trackpad inertia and smooth scrolling into one gesture.
+function cycleCompanion(){
+ const delta=scrollY-previousY
+ previousY=scrollY
+ if(!delta || document.hidden)return
+ const now=performance.now()
+ const newGesture=now-lastScroll>180
+ lastScroll=now
+ if(!aiVisible)return
+ if(newGesture)advanceExample(Math.sign(delta))
+ scheduleExample()
+}
 const sheet=new Image()
 sheet.src=new URL('companions.webp',figure.src).href
 sheet.decode().then(()=>{
