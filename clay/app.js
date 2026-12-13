@@ -1,0 +1,107 @@
+const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)]
+const examples=[
+['Din e-mail în ofertă','Un client cere un preț. Asistentul extrage cerințele, semnalează detaliile lipsă și pregătește o ofertă după modelul firmei. Primești oferta pe telefon, verifici prețul și decizi dacă o trimiți.','Pornim cu exemple anonimizate și măsurăm timpul economisit și câte corecturi sunt necesare.'],
+['Un asistent pe site','Conectez asistentul la paginile și documentele aprobate de tine. Poate explica serviciile, verifica detaliile unei cereri și pregăti un rezumat pentru echipa de vânzări.','Când îi lipsesc informații, trimite întrebarea unui coleg. Testăm împreună și cazurile în care ar trebui să se oprească.'],
+['Reguli clare pentru date','Stabilim ce informații pot ajunge la model, ce anonimizăm și ce rămâne în firmă. Verificăm accesul pe roluri, setările de păstrare a datelor și permisiunile integrărilor.','Echipa primește un ghid practic. Pentru acțiuni sensibile, cum ar fi trimiterea unei oferte, păstrăm aprobarea umană.']]
+$('.tape div').innerHTML=('<span>'+['Web design','Consultanță AI','E-commerce','SEO','Automatizări','WordPress','AI Search','Securitate'].map(x=>'<b>'+x+'</b>').join('')+'</span>').repeat(3)
+
+all('#list details').forEach((d,i)=>{
+ d.ontoggle=()=>{if(!d.open)return
+ all('#list details').forEach(el=>{if(el!==d)el.open=false})
+ if(d.getBoundingClientRect().top<0)d.scrollIntoView({block:'start'})
+ }
+
+})
+
+const reduce=matchMedia('(prefers-reduced-motion: reduce)')
+const buttons=all('.tabs button')
+buttons.forEach((b,i)=>b.onclick=()=>{
+ buttons.forEach(el=>el.setAttribute('aria-pressed',el===b))
+ const [title,p,q]=examples[i]
+ $('#example').innerHTML='<h3>'+title+'</h3><p>'+p+'</p><p>'+q+'</p>'
+ if(!reduce.matches)$('#example').animate([{opacity:0,transform:'translateX(10px)'},{opacity:1,transform:'none'}],{duration:260})
+})
+buttons[0].click()
+const menu=$('.menu')
+function toggle(state){menu.setAttribute('aria-expanded',state);$('#links').classList.toggle('open',state)}
+menu.onclick=()=>toggle(!$('#links').classList.contains('open'))
+document.addEventListener('keydown',e=>{if(e.key==='Escape')toggle(false)})
+document.addEventListener('click',e=>{
+ if(!menu.contains(e.target))toggle(false)
+ const a=e.target.closest('a[href="#contact"]')
+ if(a){const topic=a.dataset.topic||'Proiect web sau AI'
+ $('#email').href='mailto:holla@alexandrughita.eu?subject='+encodeURIComponent(topic)
+ $('.actions a[href^="https://wa.me"]').href='https://wa.me/40723360305?text='+encodeURIComponent('Ciao, Alex! Aș vrea să discutăm despre: '+topic+'.')}
+})
+const io=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){
+ if(!reduce.matches)e.target.animate([{opacity:0,transform:'translateY(44px)'},{opacity:1,transform:'none'}],{duration:700,easing:'cubic-bezier(.16,1,.3,1)'})
+ io.unobserve(e.target)
+}}),{threshold:.06})
+all('.reveal').forEach(el=>io.observe(el))
+let queued=false
+function move(){
+ queued=false
+ if(reduce.matches)return
+ all('.blob').forEach(el=>{let r=el.parentNode.getBoundingClientRect()
+ if(r.bottom>0&&r.top<innerHeight)el.style.translate='0 '+Math.max(-24,Math.min(24,Math.round((innerHeight/2-r.top-r.height/2)*.14)))+'px'})
+}
+addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(move)}},{passive:true})
+// Replace clay poses on a stepped timeline, keeping the laptop and feet stationary.
+const puppet=$('.stage .puppet')
+let paused=reduce.matches,visible=false,ready=false,clock
+const beats=[[0,''],[1350,'shut'],[1460,'down'],[1620,'down tap'],[1740,'down'],[1930,'down tap'],[2040,'down'],[2190,'down tap'],[2310,'down'],[2840,'down tap'],[2970,'down'],[3200,'down tap'],[3320,'down'],[3590,'shut'],[3700,''],[5650,'']]
+function step(index){
+ const [time,state]=beats[index]
+ puppet.className='puppet '+state
+ if(index===beats.length-1)return step(0)
+ clock=setTimeout(()=>step(index+1),beats[index+1][0]-time)
+}
+function label(player,stop){
+ player.title=stop?'Pornește animația':'Oprește animația'
+ player.setAttribute('aria-label',player.title)
+ player.querySelector('path').setAttribute('d',stop?'M5 3L17 10L5 17Z':'M5 3h3v14H5zM12 3h3v14h-3z')
+}
+function playback(){
+ clearTimeout(clock)
+ puppet.className='puppet'
+ label($('#typeplay'),paused)
+ if(visible&&ready&&!paused&&!document.hidden)step(0)
+}
+function retro(stop){
+ $('.showcase').classList.toggle('paused',stop)
+ label($('#play'),stop)
+}
+retro(reduce.matches)
+$('#play').onclick=()=>retro(!$('.showcase').classList.contains('paused'))
+$('#typeplay').onclick=()=>{paused=!paused;playback()}
+new IntersectionObserver(([e])=>{visible=e.isIntersecting;playback()}).observe(puppet)
+document.addEventListener('visibilitychange',playback)
+reduce.addEventListener('change',()=>{paused=reduce.matches;retro(paused);playback()})
+Promise.all(all('.stage img').map(im=>im.decode())).then(()=>{ready=true;playback()}).catch(()=>{$('#typeplay').hidden=true})
+
+// Both gestures share three clay poses but run on separate beats.
+const phoneScene=$('.phone-scene'),waveButton=$('#waveplay')
+const frames=['ai.webp','mid.webp','up.webp'].map(src=>{const img=new Image();img.src='clay/'+src;return img})
+let stopAI=reduce.matches, aiTimer, aiVisible=false, loaded=false
+const gestures=[[0,0,0],[650,1,0],[760,2,0],[1100,1,0],[1230,0,0],
+ [1690,0,1],[1830,0,2],[2110,0,1],[2230,0,0],[2410,0,1],[2530,0,2],
+ [2810,0,1],[2960,0,0],[3560,1,0],[3660,2,0],[3940,1,0],[4070,0,0],[6000,0,0]]
+function gesture(i){
+ const [at,finger,paw]=gestures[i]
+ $('.swipe').style.backgroundImage='url('+frames[finger].src+')'
+ $('.wave').style.backgroundImage='url('+frames[paw].src+')'
+ aiTimer=setTimeout(()=>gesture((i+1)%(gestures.length-1)),gestures[i+1][0]-at)
+}
+function updateAI(){
+ clearTimeout(aiTimer)
+ label(waveButton,stopAI)
+ const active=loaded&&aiVisible&&!stopAI&&!document.hidden
+ phoneScene.classList.toggle('running',active)
+ if(active)gesture(0)
+ else phoneScene.querySelectorAll('div').forEach(el=>el.style.backgroundImage='none')
+}
+waveButton.onclick=()=>{stopAI=!stopAI;updateAI()}
+reduce.addEventListener('change',()=>{stopAI=reduce.matches;updateAI()})
+document.addEventListener('visibilitychange',updateAI)
+new IntersectionObserver(([e])=>{aiVisible=e.isIntersecting;updateAI()}).observe(phoneScene)
+Promise.all(frames.map(im=>im.decode())).then(()=>{loaded=true;updateAI()}).catch(()=>{waveButton.hidden=true})
