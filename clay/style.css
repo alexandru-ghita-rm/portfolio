@@ -180,3 +180,11 @@ footer h2{font-size:min(8.7vw,130px)}
 .phone-scene.running .swipe{clip-path:polygon(30.8% 19.8%,100% 19.8%,100% 44.2%,40.9% 44.2%,30.8% 37.1%)}
 .phone-scene.running .wave{clip-path:polygon(72.8% 57.8%,100% 57.8%,100% 76.2%,72.8% 76.2%)}
 #waveplay{color:var(--ink)}
+
+/* Servicii retrase temporar */
+#list > details:has(
+  [data-topic="Rezervări online"],
+  [data-topic="Mentenanță lunară"],
+  [data-topic="Hosting WordPress"],
+  [data-topic="Patch-uri de securitate"]
+) { display:none }
